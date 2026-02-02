@@ -1,0 +1,173 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { katakanaPools, TIMER_SECONDS, LEVEL_NAMES } from '../../data/kana';
+
+export function getStaticPaths() {
+  return [1, 2, 3, 4, 5].map(level => ({ params: { level: String(level) } }));
+}
+
+const level = Number(Astro.params.level);
+const pool = katakanaPools[level - 1];
+const timer = TIMER_SECONDS[level - 1];
+---
+<Layout title={`Katakana Level ${level} — Kana Quiz`}>
+  <div class="mt-8">
+    <a href="/katakana" class="text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors">&larr; Back to Levels</a>
+    <h1 class="text-2xl font-bold mt-4 mb-1">Katakana — Level {level}</h1>
+    <p class="text-neutral-500 dark:text-neutral-400 text-sm mb-6">{LEVEL_NAMES[level - 1]}</p>
+  </div>
+  <div id="quiz-root"
+    data-pool={JSON.stringify(pool)}
+    data-timer={timer}
+    data-mode="katakana"
+    data-level={level}
+  >
+    <div id="quiz-area" class="hidden">
+      <div class="flex items-center justify-between mb-8 text-sm font-mono">
+        <span id="q-timer" class="text-lg font-semibold tabular-nums">05:00</span>
+        <span id="q-progress" class="text-neutral-500">Q 1/50</span>
+        <span id="q-score" class="text-lg font-semibold">0</span>
+      </div>
+      <div class="text-center">
+        <div id="q-feedback" class="h-8 text-sm font-medium mb-2">&nbsp;</div>
+        <div id="q-kana" class="text-8xl font-light mb-10 select-none"></div>
+        <form id="q-form" class="max-w-xs mx-auto">
+          <input id="q-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+            class="w-full text-center text-xl p-3 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-400 dark:focus:ring-neutral-500 transition-colors"
+            placeholder="Type romaji..."
+          />
+        </form>
+      </div>
+    </div>
+    <div id="results-area" class="hidden">
+      <div class="text-center mb-8">
+        <div id="r-indicator" class="text-6xl mb-4"></div>
+        <div id="r-score" class="text-3xl font-bold mb-2"></div>
+        <div id="r-message" class="text-neutral-500 dark:text-neutral-400"></div>
+      </div>
+      <div id="r-missed" class="mb-8"></div>
+      <div class="flex gap-4 justify-center">
+        <button id="r-retry" class="px-6 py-2.5 rounded-xl bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 font-medium hover:opacity-80 transition-opacity">Retry</button>
+        <a href="/katakana" class="px-6 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">Back to Levels</a>
+      </div>
+    </div>
+  </div>
+  <script is:inline>
+  (function() {
+    const root = document.getElementById('quiz-root');
+    const pool = JSON.parse(root.dataset.pool);
+    const timerSec = Number(root.dataset.timer);
+    const TOTAL = 50;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateQuiz() {
+      const questions = [];
+      while (questions.length < TOTAL) {
+        for (const e of shuffle(pool)) {
+          if (questions.length >= TOTAL) break;
+          questions.push({ kana: e.kana, romaji: e.romaji });
+        }
+      }
+      return questions;
+    }
+
+    let questions, current, score, results, timeLeft, timerId;
+
+    const quizArea = document.getElementById('quiz-area');
+    const resultsArea = document.getElementById('results-area');
+    const elTimer = document.getElementById('q-timer');
+    const elProgress = document.getElementById('q-progress');
+    const elScore = document.getElementById('q-score');
+    const elKana = document.getElementById('q-kana');
+    const elInput = document.getElementById('q-input');
+    const elForm = document.getElementById('q-form');
+    const elFeedback = document.getElementById('q-feedback');
+
+    function formatTime(s) {
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    function startQuiz() {
+      questions = generateQuiz();
+      current = 0; score = 0; results = [];
+      timeLeft = timerSec;
+      quizArea.classList.remove('hidden');
+      resultsArea.classList.add('hidden');
+      elFeedback.innerHTML = '&nbsp;';
+      updateUI();
+      elInput.focus();
+      timerId = setInterval(() => {
+        timeLeft--;
+        elTimer.textContent = formatTime(timeLeft);
+        if (timeLeft <= 0) endQuiz();
+      }, 1000);
+    }
+
+    function updateUI() {
+      elTimer.textContent = formatTime(timeLeft);
+      elProgress.textContent = `Q ${current + 1}/${TOTAL}`;
+      elScore.textContent = score;
+      elKana.textContent = questions[current].kana;
+      elInput.value = '';
+    }
+
+    elForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const answer = elInput.value.trim().toLowerCase();
+      if (!answer) return;
+      const correct = answer === questions[current].romaji;
+      if (correct) score++;
+      results.push({ question: questions[current], userAnswer: answer, correct });
+
+      elFeedback.textContent = correct ? 'Correct!' : `${questions[current].romaji}`;
+      elFeedback.className = 'h-8 text-sm font-medium mb-2 ' + (correct ? 'text-green-500' : 'text-red-500');
+
+      current++;
+      if (current >= TOTAL) { endQuiz(); return; }
+      setTimeout(() => {
+        elFeedback.innerHTML = '&nbsp;';
+        elFeedback.className = 'h-8 text-sm font-medium mb-2';
+        updateUI();
+        elInput.focus();
+      }, 600);
+    });
+
+    function endQuiz() {
+      clearInterval(timerId);
+      quizArea.classList.add('hidden');
+      resultsArea.classList.remove('hidden');
+
+      let fb;
+      if (score < 30) fb = { level: 'red', message: 'You need more practice at this level' };
+      else if (score < 40) fb = { level: 'yellow', message: 'Good progress! Review what you missed' };
+      else fb = { level: 'green', message: 'Great job! Ready for the next level' };
+
+      const icons = { red: '🔴', yellow: '🟡', green: '🟢' };
+      document.getElementById('r-indicator').textContent = icons[fb.level];
+      document.getElementById('r-score').textContent = `${score} / ${TOTAL}`;
+      document.getElementById('r-message').textContent = fb.message;
+
+      const missed = results.filter(r => !r.correct);
+      const missedEl = document.getElementById('r-missed');
+      if (missed.length > 0) {
+        missedEl.innerHTML = '<h3 class="font-semibold mb-3">Missed</h3><div class="grid gap-2">' +
+          missed.map(m => `<div class="flex items-center justify-between p-3 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-sm"><span class="text-xl">${m.question.kana}</span><span><span class="text-green-500">${m.question.romaji}</span> <span class="text-neutral-400">/ your: </span><span class="text-red-500">${m.userAnswer}</span></span></div>`).join('') +
+          '</div>';
+      } else {
+        missedEl.innerHTML = '<p class="text-center text-neutral-500">Perfect score!</p>';
+      }
+    }
+
+    document.getElementById('r-retry').addEventListener('click', startQuiz);
+    startQuiz();
+  })();
+  </script>
+</Layout>

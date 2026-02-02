@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Kana Quiz">
+  <div class="mt-16 text-center">
+    <h1 class="text-4xl font-bold mb-2">Kana Quiz</h1>
+    <p class="text-neutral-500 dark:text-neutral-400 mb-12">Practice your Japanese kana reading</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-md mx-auto">
+      <a href="/hiragana" class="block p-8 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors text-center">
+        <span class="text-5xl block mb-3">あ</span>
+        <span class="text-lg font-medium">Hiragana</span>
+      </a>
+      <a href="/katakana" class="block p-8 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors text-center">
+        <span class="text-5xl block mb-3">ア</span>
+        <span class="text-lg font-medium">Katakana</span>
+      </a>
+    </div>
+  </div>
+</Layout>

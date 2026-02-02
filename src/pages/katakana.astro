@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { LEVEL_NAMES, katakanaPools } from '../data/kana';
+---
+<Layout title="Katakana — Kana Quiz">
+  <div class="mt-12">
+    <a href="/" class="text-sm text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors">&larr; Back</a>
+    <h1 class="text-3xl font-bold mt-4 mb-2">Katakana</h1>
+    <p class="text-neutral-500 dark:text-neutral-400 mb-8">Select a level to start</p>
+    <div class="grid gap-4">
+      {LEVEL_NAMES.map((name, i) => (
+        <a href={`/katakana/${i + 1}`} class="flex items-center justify-between p-5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
+          <div>
+            <span class="font-semibold">Level {i + 1}</span>
+            <span class="text-neutral-500 dark:text-neutral-400 ml-2 text-sm">{name}</span>
+          </div>
+          <span class="text-sm text-neutral-400">{katakanaPools[i].length} characters</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</Layout>
